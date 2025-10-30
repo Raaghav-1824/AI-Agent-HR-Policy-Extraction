@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>HR Policy Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 16px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #ddd; padding: 6px 8px; vertical-align: top; }
+    th { background: #f6f6f6; }
+    .meta { color: #666; font-size: 12px; }
+    .pagination { margin-top: 10px; display: flex; gap: 8px; align-items: center; }
+    input, select, button { padding: 6px 8px; }
+  </style>
+</head>
+<body>
+  <h1>HR Policy Dashboard</h1>
+  <div class="toolbar">
+    <input id="search" placeholder="Search title/description/summary..." />
+    <input id="dept" placeholder="Filter by department..." />
+    <select id="limit">
+      <option value="10">10 / page</option>
+      <option value="20" selected>20 / page</option>
+      <option value="50">50 / page</option>
+    </select>
+    <button id="apply">Apply</button>
+    <button id="clear">Clear</button>
+  </div>
+
+  <div id="stats" class="meta">Loading stats...</div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Department</th>
+        <th>Published</th>
+        <th>Summary</th>
+        <th>Source</th>
+      </tr>
+    </thead>
+    <tbody id="rows">
+      <tr><td colspan="5">Loading...</td></tr>
+    </tbody>
+  </table>
+
+  <div class="pagination">
+    <button id="prev">Prev</button>
+    <span id="pageinfo"></span>
+    <button id="next">Next</button>
+  </div>
+
+  <script>
+    const qs = (s) => document.querySelector(s);
+    let page = 1;
+
+    async function loadStats() {
+      const r = await fetch('/api/stats');
+      const data = await r.json();
+      const byDept = (data.byDept || []).map(d => `${d._id || 'Unknown'}: ${d.count}`).join(', ');
+      qs('#stats').textContent = `Total: ${data.total} | By Dept: ${byDept}`;
+    }
+
+    async function load() {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', qs('#limit').value);
+      const search = qs('#search').value.trim();
+      const dept = qs('#dept').value.trim();
+      if (search) params.set('search', search);
+      if (dept) params.set('dept', dept);
+
+      qs('#rows').innerHTML = `<tr><td colspan="5">Loading...</td></tr>`;
+
+      const r = await fetch('/api/policies?' + params.toString());
+      const data = await r.json();
+      const rows = (data.items || []).map(item => {
+        const pub = item.publicationDate ? new Date(item.publicationDate).toLocaleDateString() : '-';
+        const sum = item.groqSummary ? item.groqSummary.slice(0, 220) : (item.policyDescription || '').slice(0, 220);
+        return `
+          <tr>
+            <td>${item.policyTitle || '-'}</td>
+            <td>${item.department || '-'}</td>
+            <td>${pub}</td>
+            <td>${sum || '-'}</td>
+            <td><a href="${item.sourceUrl}" target="_blank" rel="noopener">Open</a></td>
+          </tr>
+        `;
+      }).join('');
+
+      qs('#rows').innerHTML = rows || `<tr><td colspan="5">No results</td></tr>`;
+      qs('#pageinfo').textContent = `Page ${data.page} of ${Math.max(1, Math.ceil((data.total || 0) / Number(data.limit || 20)))}`;
+    }
+
+    qs('#apply').onclick = () => { page = 1; load(); };
+    qs('#clear').onclick = () => { qs('#search').value=''; qs('#dept').value=''; page = 1; load(); };
+    qs('#prev').onclick = () => { if (page > 1) { page--; load(); } };
+    qs('#next').onclick = () => { page++; load(); };
+
+    loadStats();
+    load();
+  </script>
+</body>
+</html>

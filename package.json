@@ -1,0 +1,43 @@
+{
+  "name": "ai-hr-policy-agent-node",
+  "version": "1.0.0",
+  "description": "AI agent for crawling and extracting HR policies from Indian government websites",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "watch": "tsc --watch",
+    "crawl": "ts-node src/index.ts",
+    "ui": "ts-node src/server.ts"
+  },
+  "keywords": [
+    "crawler",
+    "hr-policy",
+    "groq",
+    "mongodb"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.5",
+    "cheerio": "^1.0.0-rc.12",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^5.1.0",
+    "groq-sdk": "^0.34.0",
+    "mongoose": "^8.0.3",
+    "p-queue": "^8.0.1",
+    "p-retry": "^6.2.0",
+    "pino": "^8.17.0",
+    "pino-pretty": "^11.0.0",
+    "playwright": "^1.41.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
+    "@types/node": "^20.11.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  }
+}
